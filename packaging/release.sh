@@ -43,4 +43,4 @@ git tag -a "v$VER" --cleanup=verbatim -F "$NOTES"
 git push -q origin main "v$VER"
 
 echo "Pushed v$VER. GitHub is now building and publishing it:"
-echo "  https://github.com/librelifecode/webmaker98/actions"
+echo "  https://github.com/Squeeb-Software/webmaker98/actions"

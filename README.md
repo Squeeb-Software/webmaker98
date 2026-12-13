@@ -9,8 +9,8 @@ A drag-and-drop static site generator for making old-school, Web 1.0, 90s-style 
 One-time setup, to add the WebMaker 98 package repository:
 
 ```
-sudo wget -qO /usr/share/keyrings/webmaker98.gpg https://librelifecode.github.io/webmaker98/webmaker98.gpg
-echo "deb [signed-by=/usr/share/keyrings/webmaker98.gpg] https://librelifecode.github.io/webmaker98 stable main" | sudo tee /etc/apt/sources.list.d/webmaker98.list
+sudo wget -qO /usr/share/keyrings/webmaker98.gpg https://squeeb-software.github.io/webmaker98/webmaker98.gpg
+echo "deb [signed-by=/usr/share/keyrings/webmaker98.gpg] https://squeeb-software.github.io/webmaker98 stable main" | sudo tee /etc/apt/sources.list.d/webmaker98.list
 ```
 
 Then install it:
@@ -26,7 +26,7 @@ New versions arrive with your normal `sudo apt upgrade`. The repository's signin
 ### Or download the package
 
 Download `webmaker98_<version>_all.deb` from the
-[Releases page](https://github.com/librelifecode/webmaker98/releases), then run:
+[Releases page](https://github.com/Squeeb-Software/webmaker98/releases), then run:
 
 ```
 sudo apt install ./webmaker98_*_all.deb

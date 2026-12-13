@@ -4951,7 +4951,7 @@ class App(tk.Tk):
                                      "without writing a single <TAG>.\n\nBest viewed at 800x600.\n\n"
                                      "Copyright (C) 2026 Libre Life\n"
                                      "Free software under the GNU GPL v3 or later.\n"
-                                     "https://github.com/librelifecode/webmaker98", parent=self)
+                                     "https://github.com/Squeeb-Software/webmaker98", parent=self)
 
 
 HELP_TEXT = """\

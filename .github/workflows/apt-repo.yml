@@ -1,4 +1,4 @@
-# Rebuilds the APT repository on GitHub Pages (https://librelifecode.github.io/webmaker98/)
+# Rebuilds the APT repository on GitHub Pages (https://squeeb-software.github.io/webmaker98/)
 # from the .deb files attached to every full (non-beta) release. release.yml starts this on
 # main after each tagged release (only main may deploy to Pages); you can also run it by hand
 # from the Actions tab.

@@ -64,7 +64,7 @@ cp "$ROOT/README.md" "$PKG/usr/share/doc/webmaker98/"
 cat > "$PKG/usr/share/doc/webmaker98/copyright" <<'COPY'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: webmaker98
-Source: https://github.com/librelifecode/webmaker98
+Source: https://github.com/Squeeb-Software/webmaker98
 
 Files: *
 Copyright: 2026 Libre Life <me@librelife.org>
@@ -111,7 +111,7 @@ Depends: python3 (>= 3.9), python3-tk, python3-pil, python3-pil.imagetk
 Recommends: zenity, xdg-utils, hunspell, hunspell-en-us | hunspell-dictionary
 Installed-Size: $SIZE
 Maintainer: Libre Life <me@librelife.org>
-Homepage: https://github.com/librelifecode/webmaker98
+Homepage: https://github.com/Squeeb-Software/webmaker98
 Description: drag-and-drop retro 90s homepage builder
  WebMaker 98 builds old-school Web 1.0 web sites without any coding.
  Drag headings, marquees, blinking text, animated clip art, hit counters,

@@ -6,7 +6,7 @@
 #
 # Signing uses the secret key with fingerprint $APT_KEY_ID from the current GNUPGHOME
 # (if APT_KEY_ID is not set, the only secret key there is used).
-# The output folder is what GitHub Pages serves at https://librelifecode.github.io/webmaker98/
+# The output folder is what GitHub Pages serves at https://squeeb-software.github.io/webmaker98/
 set -eu
 
 DEBS=$(cd "$1" && pwd)
