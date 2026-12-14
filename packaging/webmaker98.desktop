@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WebMaker 98
+GenericName=Retro Web Page Builder
+Comment=Drag-and-drop 90s homepage builder - no coding needed
+Exec=webmaker98 %f
+Icon=webmaker98
+Terminal=false
+Categories=Development;WebDevelopment;
+MimeType=application/x-webmaker98;
+Keywords=html;website;homepage;geocities;retro;90s;
+StartupWMClass=webmaker98

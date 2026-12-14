@@ -1,13 +1,13 @@
-# Pushing a version tag (for example v1.0.1) makes a release by itself:
-#   1. checks the tag matches webmaker98/__init__.py's __version__ and that the code works,
-#   2. builds the .deb,
-#   3. publishes the GitHub release with the .deb attached (versions with a "-", like
-#      1.1.0-beta.1, become pre-releases),
+# Pushing a version tag (for example v2.0.1) makes a release by itself:
+#   1. checks the tag matches the VERSION file and that the program builds and works,
+#   2. builds the .deb for 64-bit PCs (amd64) and 64-bit ARM (arm64, e.g. Raspberry Pi),
+#   3. publishes the GitHub release with both .deb files attached (versions with a "-", like
+#      2.1.0-beta.1, become pre-releases),
 #   4. for full releases, starts apt-repo.yml so `apt upgrade` finds the new version.
 # Release notes come from the tag's message (packaging/release.sh writes it).
 #
-# Run it by hand from the Actions tab for a dry run: it builds and checks the .deb and keeps it
-# as a downloadable artifact, but publishes nothing.
+# Run it by hand from the Actions tab for a dry run: it builds and checks the .deb files and keeps
+# them as a downloadable artifact, but publishes nothing.
 name: Release
 
 on:
@@ -25,7 +25,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -35,71 +38,92 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq python3-pil dpkg-dev
+          sudo apt-get install -y -qq cmake g++ pkg-config dpkg-dev libgtk-3-dev libsoup-3.0-dev \
+            libwebp-dev libfreetype-dev libfontconfig-dev
 
       - name: Check the version
         id: version
         run: |
-          VER=$(python3 -c "import webmaker98; print(webmaker98.__version__)")
+          VER=$(head -n1 VERSION)
           echo "Version $VER"
           if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "v$VER" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME but webmaker98/__init__.py says $VER (expected tag v$VER)"
+            echo "::error::The tag is $GITHUB_REF_NAME but the VERSION file says $VER (expected tag v$VER)"
             exit 1
           fi
           case "$VER" in *-*) PRE=true ;; *) PRE=false ;; esac
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "prerelease=$PRE" >> "$GITHUB_OUTPUT"
 
-      - name: Check the code
-        run: |
-          python3 -m compileall -q webmaker98
-          python3 - <<'PY'
-          import os, tempfile
-          from webmaker98 import export, model
-          out = tempfile.mkdtemp()
-          export.export_site(model.new_project(sample=True), out)
-          assert os.path.isfile(os.path.join(out, "index.html")), "no index.html"
-          print("The sample site exports fine")
-          PY
-
       - name: Build the .deb
         run: |
           ./packaging/build-deb.sh
           ls -l dist
-          dpkg-deb --field dist/*.deb Package Version Depends
-          dpkg-deb --contents dist/*.deb | grep -q usr/lib/webmaker98/webmaker98/app.py
+          dpkg-deb --field dist/*.deb Package Version Architecture Depends
+          dpkg-deb --contents dist/*.deb | grep -q usr/bin/webmaker98
+
+      - name: Check the program
+        run: |
+          BIN=build/deb-cmake/webmaker98
+          [ "$($BIN --version)" = "WebMaker 98 $(head -n1 VERSION)" ]
+          OUT=$(mktemp -d)
+          $BIN --export-sample "$OUT"
+          test -f "$OUT/index.html"
+          ls "$OUT/images" | grep -q .
+          echo "The sample site exports fine"
 
       - name: Keep the .deb (dry run)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
-          name: webmaker98-deb
+          name: webmaker98-deb-${{ matrix.runner }}
           path: dist/*.deb
 
-      - name: Publish the GitHub release
+      - name: Keep the .deb for publishing
         if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-deb-${{ matrix.runner }}
+          path: dist/*.deb
+
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ needs.build.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-deb-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VER: ${{ steps.version.outputs.version }}
-          PRE: ${{ steps.version.outputs.prerelease }}
+          VER: ${{ needs.build.outputs.version }}
+          PRE: ${{ needs.build.outputs.prerelease }}
         run: |
+          ls -l dist
           TAG="$GITHUB_REF_NAME"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG already exists - replacing its .deb"
-            gh release upload "$TAG" dist/*.deb --clobber
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $TAG already exists - replacing its .deb files"
+            gh release upload "$TAG" dist/*.deb --clobber --repo "$GITHUB_REPOSITORY"
           elif [ "$PRE" = "true" ]; then
-            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag \
+            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag --repo "$GITHUB_REPOSITORY" \
               --title "WebMaker 98 $VER" --prerelease
           else
-            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag \
+            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag --repo "$GITHUB_REPOSITORY" \
               --title "WebMaker 98 $VER" --latest
           fi
 
   # Only main may deploy to GitHub Pages, so start the APT workflow there
   # (a run started this way is allowed, unlike other events made with this workflow's token).
   apt:
-    needs: build
-    if: github.event_name == 'push' && needs.build.outputs.prerelease == 'false'
+    needs: publish
+    if: needs.publish.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
     steps:
       - name: Update the APT repository

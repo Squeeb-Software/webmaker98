@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds a signed APT repository (the kind `apt` reads) for WebMaker 98.
 #
-#   packaging/build-apt-repo.sh <folder with webmaker98_*_all.deb files> <output folder>
+#   packaging/build-apt-repo.sh <folder with webmaker98_*.deb files> <output folder>
 #
 # Signing uses the secret key with fingerprint $APT_KEY_ID from the current GNUPGHOME
 # (if APT_KEY_ID is not set, the only secret key there is used).
@@ -13,8 +13,10 @@ DEBS=$(cd "$1" && pwd)
 OUT=$2
 HERE=$(cd "$(dirname "$0")" && pwd)
 SUITE=stable
-# The package runs on any processor, but older apt versions only look in the folder for
-# their own architecture, so the same list goes in each.
+# 2.0 and later are built for amd64 and arm64. The 1.x packages (Python, "all" architecture) stay
+# in the repository, so computers of other kinds keep getting the newest 1.x. Older apt versions only
+# look in the folder for their own architecture, so each folder lists its own packages and the
+# "all" ones.
 ARCHS="amd64 arm64 armhf i386 ppc64el riscv64 s390x"
 
 if [ -z "${APT_KEY_ID:-}" ]; then
@@ -22,23 +24,20 @@ if [ -z "${APT_KEY_ID:-}" ]; then
 fi
 [ -n "$APT_KEY_ID" ] || { echo "No signing key found (set GNUPGHOME / APT_KEY_ID)" >&2; exit 1; }
 
-set -- "$DEBS"/webmaker98_*_all.deb
-[ -e "$1" ] || { echo "No webmaker98_*_all.deb files in $DEBS" >&2; exit 1; }
+set -- "$DEBS"/webmaker98_*.deb
+[ -e "$1" ] || { echo "No webmaker98_*.deb files in $DEBS" >&2; exit 1; }
 
 rm -rf "$OUT"
 mkdir -p "$OUT/pool/main/w/webmaker98"
 cp "$@" "$OUT/pool/main/w/webmaker98/"
 cd "$OUT"
 
-PACKAGES=$(mktemp)
-apt-ftparchive packages pool > "$PACKAGES"
 for a in $ARCHS all; do
     d="dists/$SUITE/main/binary-$a"
     mkdir -p "$d"
-    cp "$PACKAGES" "$d/Packages"
+    apt-ftparchive --arch "$a" packages pool > "$d/Packages"
     gzip -9nk "$d/Packages"
 done
-rm -f "$PACKAGES"
 
 apt-ftparchive \
     -o APT::FTPArchive::Release::Origin="WebMaker 98" \
@@ -62,7 +61,7 @@ gpg --batch --armor --export "$APT_KEY_ID" > webmaker98.asc
 
 # landing page with the setup steps
 FPR=$(gpg --batch --with-colons --fingerprint "$APT_KEY_ID" | awk -F: '$1 == "fpr" {print $10; exit}')
-LATEST=$(ls pool/main/w/webmaker98/ | sed -E 's/^webmaker98_(.*)_all\.deb$/\1/' | sort -V | tail -1)
+LATEST=$(ls pool/main/w/webmaker98/ | sed -E 's/^webmaker98_(.*)_[a-z0-9]+\.deb$/\1/' | sort -V | tail -1)
 sed -e "s/@FINGERPRINT@/$FPR/g" -e "s/@VERSION@/$LATEST/g" "$HERE/apt-site/index.html" > index.html
 touch .nojekyll
 
