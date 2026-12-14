@@ -109,14 +109,15 @@ jobs:
         run: |
           ls -l dist
           TAG="$GITHUB_REF_NAME"
+          # gh refuses --notes-from-tag together with --repo, so these use the checked-out repository
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Release $TAG already exists - replacing its .deb files"
             gh release upload "$TAG" dist/*.deb --clobber --repo "$GITHUB_REPOSITORY"
           elif [ "$PRE" = "true" ]; then
-            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag --repo "$GITHUB_REPOSITORY" \
+            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag \
               --title "WebMaker 98 $VER" --prerelease
           else
-            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag --repo "$GITHUB_REPOSITORY" \
+            gh release create "$TAG" dist/*.deb --verify-tag --notes-from-tag \
               --title "WebMaker 98 $VER" --latest
           fi
 
