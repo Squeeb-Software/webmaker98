@@ -1,66 +1,24 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Libre Life
-# Builds dist/webmaker98_<version>_all.deb   (run from anywhere)
+# Builds dist/webmaker98_<version>_<arch>.deb for this computer's architecture   (run from anywhere)
+#
+# Needs: cmake, g++, pkg-config, dpkg-dev and the -dev packages listed in README.md.
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="$(python3 -c "import sys; sys.path.insert(0, '$ROOT'); import webmaker98; print(webmaker98.__version__)")"
-DEBVER="$(echo "$VERSION" | sed -E 's/-(alpha|beta|rc)\.?/~\1/')"   # 1.0.0-beta.1 -> 1.0.0~beta1
-PKG="$ROOT/build/webmaker98_${DEBVER}_all"
+VERSION="$(head -n1 "$ROOT/VERSION")"
+DEBVER="$(echo "$VERSION" | sed -E 's/-(alpha|beta|rc)\.?/~\1/')"   # 2.1.0-beta.1 -> 2.1.0~beta1
+ARCH="$(dpkg --print-architecture)"
+BUILD="$ROOT/build/deb-cmake"
+PKG="$ROOT/build/webmaker98_${DEBVER}_${ARCH}"
+
+cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$BUILD" -j"$(nproc)"
 rm -rf "$PKG"
-mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/lib/webmaker98" "$PKG/usr/share/applications" \
-         "$PKG/usr/share/doc/webmaker98" "$PKG/usr/share/mime/packages"
+DESTDIR="$PKG" cmake --install "$BUILD" --strip
+"$PKG/usr/bin/webmaker98" --version
 
-# program files (no caches)
-cp -r "$ROOT/webmaker98" "$PKG/usr/lib/webmaker98/"
-find "$PKG/usr/lib/webmaker98" -name '__pycache__' -prune -exec rm -rf {} +
-
-cat > "$PKG/usr/bin/webmaker98" <<'SH'
-#!/bin/sh
-PYTHONPATH=/usr/lib/webmaker98 exec python3 -m webmaker98 "$@"
-SH
-chmod 755 "$PKG/usr/bin/webmaker98"
-
-# icons, drawn by the app's own art module
-python3 - "$ROOT" "$PKG" <<'PY'
-import os, sys
-sys.path.insert(0, sys.argv[1])
-from PIL import Image
-from webmaker98 import art
-globe = art.clipart("globe")[0][0]
-for size in (32, 48, 64, 128, 256):
-    d = os.path.join(sys.argv[2], f"usr/share/icons/hicolor/{size}x{size}/apps")
-    os.makedirs(d, exist_ok=True)
-    globe.resize((size, size), Image.NEAREST if size >= 64 else Image.LANCZOS).save(os.path.join(d, "webmaker98.png"))
-PY
-
-cat > "$PKG/usr/share/applications/webmaker98.desktop" <<'DESK'
-[Desktop Entry]
-Type=Application
-Name=WebMaker 98
-GenericName=Retro Web Page Builder
-Comment=Drag-and-drop 90s homepage builder - no coding needed
-Exec=webmaker98 %f
-Icon=webmaker98
-Terminal=false
-Categories=Development;WebDevelopment;
-MimeType=application/x-webmaker98;
-Keywords=html;website;homepage;geocities;retro;90s;
-DESK
-
-cat > "$PKG/usr/share/mime/packages/webmaker98.xml" <<'MIME'
-<?xml version="1.0" encoding="UTF-8"?>
-<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="application/x-webmaker98">
-    <comment>WebMaker 98 site</comment>
-    <sub-class-of type="application/json"/>
-    <glob pattern="*.wm98"/>
-    <icon name="webmaker98"/>
-  </mime-type>
-</mime-info>
-MIME
-
-cp "$ROOT/README.md" "$PKG/usr/share/doc/webmaker98/"
+mkdir -p "$PKG/DEBIAN" "$PKG/usr/share/doc/webmaker98"
 cat > "$PKG/usr/share/doc/webmaker98/copyright" <<'COPY'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: webmaker98
@@ -83,22 +41,18 @@ License: GPL-3+
  License version 3 can be found in "/usr/share/common-licenses/GPL-3".
 COPY
 
-cat > "$PKG/DEBIAN/postinst" <<'POST'
-#!/bin/sh
-set -e
-python3 -m compileall -q /usr/lib/webmaker98/webmaker98 >/dev/null 2>&1 || true
-POST
-cat > "$PKG/DEBIAN/prerm" <<'PRE'
-#!/bin/sh
-set -e
-rm -rf /usr/lib/webmaker98/webmaker98/__pycache__
-PRE
-chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
+# the shared libraries the program links to, as package dependencies
+SHLIB="$ROOT/build/deb-shlibdeps"
+rm -rf "$SHLIB"
+mkdir -p "$SHLIB/debian"
+printf 'Source: webmaker98\n\nPackage: webmaker98\nArchitecture: any\n' > "$SHLIB/debian/control"
+DEPENDS="$(cd "$SHLIB" && dpkg-shlibdeps -O "$PKG/usr/bin/webmaker98" | sed -n 's/^shlibs:Depends=//p')"
+[ -n "$DEPENDS" ] || { echo "dpkg-shlibdeps found no dependencies" >&2; exit 1; }
 
-# standard permissions: dirs 755, files 644 (scripts stay 755)
+# standard permissions: dirs 755, files 644, the program 755
 find "$PKG" -type d -exec chmod 755 {} +
 find "$PKG" -type f -exec chmod 644 {} +
-chmod 755 "$PKG/usr/bin/webmaker98" "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
+chmod 755 "$PKG/usr/bin/webmaker98"
 
 SIZE="$(du -sk "$PKG/usr" | cut -f1)"
 cat > "$PKG/DEBIAN/control" <<CTRL
@@ -106,9 +60,9 @@ Package: webmaker98
 Version: $DEBVER
 Section: web
 Priority: optional
-Architecture: all
-Depends: python3 (>= 3.9), python3-tk, python3-pil, python3-pil.imagetk
-Recommends: zenity, xdg-utils, hunspell, hunspell-en-us | hunspell-dictionary
+Architecture: $ARCH
+Depends: $DEPENDS
+Recommends: xdg-utils, hunspell, hunspell-en-us | hunspell-dictionary
 Installed-Size: $SIZE
 Maintainer: Libre Life <me@librelife.org>
 Homepage: https://github.com/Squeeb-Software/webmaker98
@@ -121,4 +75,4 @@ Description: drag-and-drop retro 90s homepage builder
 CTRL
 
 mkdir -p "$ROOT/dist"
-dpkg-deb --root-owner-group --build "$PKG" "$ROOT/dist/webmaker98_${DEBVER}_all.deb"
+dpkg-deb --root-owner-group --build "$PKG" "$ROOT/dist/webmaker98_${DEBVER}_${ARCH}.deb"

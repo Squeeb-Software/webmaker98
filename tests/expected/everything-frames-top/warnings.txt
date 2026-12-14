@@ -1,0 +1,2 @@
+Missing file: @MEDIA@/a/missing.png
+Missing file: @MEDIA@/nope.png

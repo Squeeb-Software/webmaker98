@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-webmaker98">
+    <comment>WebMaker 98 site</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.wm98"/>
+    <icon name="webmaker98"/>
+  </mime-type>
+</mime-info>

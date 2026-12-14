@@ -31,7 +31,7 @@ jobs:
           mkdir debs
           for tag in $(gh release list --exclude-pre-releases --exclude-drafts --limit 200 \
                          --json tagName --jq '.[].tagName'); do
-            gh release download "$tag" --pattern 'webmaker98_*_all.deb' --dir debs || echo "no .deb in $tag"
+            gh release download "$tag" --pattern 'webmaker98_*.deb' --dir debs || echo "no .deb in $tag"
           done
           ls -l debs
 

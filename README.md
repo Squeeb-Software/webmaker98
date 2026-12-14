@@ -25,27 +25,57 @@ New versions arrive with your normal `sudo apt upgrade`. The repository's signin
 
 ### Or download the package
 
-Download `webmaker98_<version>_all.deb` from the
-[Releases page](https://github.com/Squeeb-Software/webmaker98/releases), then run:
+Download `webmaker98_<version>_amd64.deb` (most PCs) or `webmaker98_<version>_arm64.deb` (64-bit ARM,
+such as a Raspberry Pi) from the [Releases page](https://github.com/Squeeb-Software/webmaker98/releases),
+then run:
 
 ```
-sudo apt install ./webmaker98_*_all.deb
+sudo apt install ./webmaker98_*.deb
 ```
 
 WebMaker 98 then appears in your applications menu, and `.wm98` files open with it.
 To build the package yourself, run `./packaging/build-deb.sh`; the result lands in `dist/`.
 
-## Run it from source
+Version 2.0 is a rewrite in C++ with GTK 3, so it starts quickly and needs no Python. It opens
+every site saved by WebMaker 98 1.x, and exports the same web pages. Version 1.x stays available
+in the APT repository for other kinds of computer.
+
+## Build it from source
+
+You need a C++17 compiler, CMake and the GTK 3 development files. On Debian/Ubuntu:
+
+```
+sudo apt install cmake g++ pkg-config libgtk-3-dev libsoup-3.0-dev libwebp-dev libfreetype-dev libfontconfig-dev
+```
+
+Then run it straight from the source folder (the first run builds it):
 
 ```
 ./webmaker98.sh
 ```
 
-To add it to your applications menu, run `./install.sh`.
+To install it for yourself in `~/.local`, with a menu entry and icon, run `./install.sh`.
 
-You need Python 3 with Tkinter and Pillow. On Debian/Ubuntu: `sudo apt install python3-tk python3-pil`.
-`zenity`, if installed, gives you nicer file dialogs, and `hunspell` (or `aspell` or `enchant-2`) with a
-dictionary turns on the spell checker.
+`hunspell` with a dictionary (for example `sudo apt install hunspell hunspell-en-us`) turns on the
+spell checker.
+
+It also works without a window, for scripts:
+
+```
+webmaker98 --export mysite.wm98 out-folder    # export a saved site
+webmaker98 --version
+```
+
+### Tests
+
+```
+ctest --test-dir build/cmake --output-on-failure
+```
+
+The tests open, save and export projects from `tests/data/projects` and check the results against
+what WebMaker 98 1.2 did with them (`tests/expected`), so old sites keep working. GitHub runs them on
+every push and pull request. If a change is meant to alter the output, remake the expected files
+from the 1.x code with `tests/tools/make_expected.py` (its comments explain how).
 
 ## What's in the box
 
@@ -121,14 +151,14 @@ picture files where they are.
 Write the release notes in a Markdown file, then run:
 
 ```
-packaging/release.sh 1.0.1 notes.md
+packaging/release.sh 2.0.1 notes.md
 ```
 
-This sets the version, commits it, tags it and pushes. GitHub then checks the code, builds the
-`.deb`, publishes the release, and updates the APT repository, so `apt upgrade` finds the new
-version a couple of minutes later. Versions like `1.1.0-beta.1` become pre-releases: they're on
-the Releases page but not in the APT repository. Run the Release workflow from the Actions tab
-for a dry run that only builds the `.deb`.
+This sets the version (in the `VERSION` file), commits it, tags it and pushes. GitHub then builds
+and checks the `.deb` files for amd64 and arm64, publishes the release, and updates the APT
+repository, so `apt upgrade` finds the new version a couple of minutes later. Versions like
+`2.1.0-beta.1` become pre-releases: they're on the Releases page but not in the APT repository.
+Run the Release workflow from the Actions tab for a dry run that only builds the `.deb` files.
 
 ## License
 
