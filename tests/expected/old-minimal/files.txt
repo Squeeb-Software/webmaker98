@@ -1,0 +1,4 @@
+images/my_pic.png
+images/wm_IMG001.png
+index.html
+links.html

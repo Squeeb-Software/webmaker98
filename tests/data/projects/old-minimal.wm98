@@ -1,0 +1,71 @@
+{
+ "pages": [
+  {
+   "id": "p1",
+   "title": "My Home Page",
+   "elements": [
+    {
+     "id": "e1",
+     "type": "heading",
+     "x": 40,
+     "y": 30,
+     "w": 500,
+     "h": 60,
+     "text": "Welcome!!"
+    },
+    {
+     "id": "e2",
+     "type": "text",
+     "x": 40,
+     "y": 110,
+     "w": 400,
+     "h": 80,
+     "text": "Hello & welcome to my page"
+    },
+    {
+     "id": "e3",
+     "type": "guestbook",
+     "x": 40,
+     "y": 220,
+     "w": 300,
+     "h": 200,
+     "title": "Sign my guestbook!"
+    },
+    {
+     "id": "e4",
+     "type": "image",
+     "x": 360,
+     "y": 220,
+     "w": 48,
+     "h": 48,
+     "src": "@MEDIA@/a/my pic.png"
+    },
+    {
+     "id": "e5",
+     "type": "marquee",
+     "x": 40,
+     "y": 440,
+     "w": 500,
+     "h": 30,
+     "text": "Thanks 4 visiting"
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "title": "Links",
+   "elements": [
+    {
+     "id": "e6",
+     "type": "link",
+     "x": 40,
+     "y": 40,
+     "w": 200,
+     "h": 30,
+     "text": "Back home",
+     "target": "page:p1"
+    }
+   ]
+  }
+ ]
+}

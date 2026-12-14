@@ -179,7 +179,6 @@ private:
     std::map<std::string, PicsPtr> photos_;
     double t0_ = 0;
     guint animTimer_ = 0;
-    WebGallery* gallery_ = nullptr;
 
     // ---- widgets
     GtkWidget *win_ = nullptr, *status_ = nullptr, *coords_ = nullptr, *zoomLabel_ = nullptr, *themeCombo_ = nullptr;
@@ -191,7 +190,6 @@ private:
     GtkWidget *snapCheck_ = nullptr, *gridCheck_ = nullptr, *snapItem_ = nullptr, *gridItem_ = nullptr,
               *gridItem2_ = nullptr, *spellItem_ = nullptr;
     bool syncingChecks_ = false, refreshingPages_ = false, settingTheme_ = false;
-    GtkAccelGroup* accel_ = nullptr;
 
     // ---- setup (app.cpp)
     void loadSettings();
@@ -221,7 +219,6 @@ private:
     void removeLibraryFolder(const std::string& path);
     std::vector<std::tuple<std::string, std::string, bool>> libraryFolders(const std::string& kind);
     void openGallery(const std::string& tab);
-    friend struct ToolboxDrag;
     void dropWeb(const std::string& kind, const std::string& url, double px, double py);
     void dropFile(const std::string& kind, const std::string& path, double px, double py);
     // thumbnail workers
@@ -252,7 +249,6 @@ private:
         int target = -1;
     };
     std::optional<LayerDrag> layerDrag_;
-    GtkWidget* dropLine_ = nullptr;
     void buildLayers(GtkWidget* parent);
     std::string layerName(const Json& el);
     void refreshLayers();
@@ -355,7 +351,6 @@ private:
 
   private:
     // ---- editing (edit.cpp)
-    void bindKeys();
     void nudge(int dx, int dy);
     void deleteSelected();
     void copy();
@@ -413,7 +408,6 @@ private:
     void pickArt(Json target, const std::string& key, const std::string& kind, const std::string& value);
     void selectGalleryRow(int i);
     std::string propsKey_;
-    std::vector<RichBox*> propRich_;
     friend class CropDialog;
     friend class RichBox;
     friend class WebGallery;

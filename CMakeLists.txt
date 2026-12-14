@@ -35,6 +35,33 @@ target_link_libraries(webmaker98 PRIVATE wmcore PkgConfig::GTK)
 target_compile_options(webmaker98 PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wno-dangling-reference
                                           -Wno-deprecated-declarations)
 
+# ---- tests (ctest): 2.x must open, save and export projects exactly as 1.x did
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(test_compat tests/test_compat.cpp)
+  target_link_libraries(test_compat PRIVATE wmcore)
+  target_compile_definitions(test_compat PRIVATE WM_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  target_compile_options(test_compat PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-dangling-reference)
+  file(GLOB TEST_PROJECTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/projects/*.wm98)
+  foreach(project ${TEST_PROJECTS})
+    get_filename_component(name ${project} NAME_WE)
+    add_test(NAME compat-${name} COMMAND test_compat ${name})
+  endforeach()
+
+  # the command line, without a display
+  add_test(NAME cli-version COMMAND webmaker98 --version)
+  set_tests_properties(cli-version PROPERTIES PASS_REGULAR_EXPRESSION "^WebMaker 98 ${WM_VERSION}\n$")
+  add_test(NAME cli-export-sample COMMAND webmaker98 --export-sample ${CMAKE_CURRENT_BINARY_DIR}/test-sample)
+  set_tests_properties(cli-export-sample PROPERTIES PASS_REGULAR_EXPRESSION "1 page\\(s\\) written")
+  add_test(NAME cli-export-old-project
+           COMMAND webmaker98 --export ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/projects/old-minimal.wm98
+                   ${CMAKE_CURRENT_BINARY_DIR}/test-old)
+  set_tests_properties(cli-export-old-project PROPERTIES PASS_REGULAR_EXPRESSION "2 page\\(s\\) written")
+  add_test(NAME cli-bad-file COMMAND webmaker98 --export ${CMAKE_CURRENT_SOURCE_DIR}/README.md
+                                     ${CMAKE_CURRENT_BINARY_DIR}/test-bad)
+  set_tests_properties(cli-bad-file PROPERTIES WILL_FAIL TRUE)
+endif()
+
 # The app icon is the toolbox's spinning globe, drawn by the program itself.
 set(ICON_SIZES 32 48 64 128 256)
 set(ICON_FILES)

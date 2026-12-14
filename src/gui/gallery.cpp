@@ -18,6 +18,9 @@ namespace wm::gui {
 
 static constexpr int THUMB = 72;
 static constexpr int COLS = 8;
+// The texture grid shares its tab with the colour list, so it gets one column fewer to keep the
+// window at its 760-pixel width with every tile in view.
+static constexpr int TEX_COLS = 7;
 static const char* const QUICK[] = {"under construction", "welcome", "new", "email", "flames", "star",
                                     "dancing", "cat", "dragon", "computer", "music", "rainbow",
                                     "alien", "skull", "counter", "button"};
@@ -122,7 +125,8 @@ void WebGallery::runBg(std::function<R()> fn, std::function<void(R*, const std::
 
 static GtkWidget* gridIn(GtkWidget** scrollOut) {
     GtkWidget* sw = gtk_scrolled_window_new(nullptr, nullptr);
-    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    // scrolling sideways if ever needed, rather than letting the grid widen the window
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(sw), GTK_SHADOW_IN);
     GtkWidget* g = gtk_grid_new();
     // keep the grid at the top left, inside a box that fills the whole scroll area so all of it gets painted
@@ -337,7 +341,8 @@ void WebGallery::addTile(GtkWidget* grid, const std::string& kind, const std::st
     gtk_widget_set_margin_top(ev, 2);
     gtk_widget_set_margin_bottom(ev, 2);
     app_->attachDrag(ev, p, image, "", false);
-    gtk_grid_attach(GTK_GRID(grid), ev, n % COLS, n / COLS, 1, 1);
+    int cols = kind == "tex" ? TEX_COLS : COLS;
+    gtk_grid_attach(GTK_GRID(grid), ev, n % cols, n / cols, 1, 1);
     gtk_widget_show_all(ev);
     int gen = gen_[kind];
     g_object_ref(ev);

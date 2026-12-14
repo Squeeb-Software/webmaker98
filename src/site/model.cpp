@@ -555,6 +555,9 @@ std::string Date::iso() const {
 }
 
 Date today() {
+    // The tests pin the date (countdowns write the number of days into the page)
+    if (const char* fixed = g_getenv("WM98_TODAY"))
+        if (auto d = parseIsoDate(fixed)) return *d;
     GDateTime* now = g_date_time_new_now_local();
     Date d{g_date_time_get_year(now), g_date_time_get_month(now), g_date_time_get_day_of_month(now)};
     g_date_time_unref(now);

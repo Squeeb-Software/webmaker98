@@ -1,5 +1,5 @@
 # Pushing a version tag (for example v2.0.1) makes a release by itself:
-#   1. checks the tag matches the VERSION file and that the program builds and works,
+#   1. checks the tag matches the VERSION file, and that the program builds and passes its tests,
 #   2. builds the .deb for 64-bit PCs (amd64) and 64-bit ARM (arm64, e.g. Raspberry Pi),
 #   3. publishes the GitHub release with both .deb files attached (versions with a "-", like
 #      2.1.0-beta.1, become pre-releases),
@@ -63,6 +63,7 @@ jobs:
 
       - name: Check the program
         run: |
+          ctest --test-dir build/deb-cmake --output-on-failure
           BIN=build/deb-cmake/webmaker98
           [ "$($BIN --version)" = "WebMaker 98 $(head -n1 VERSION)" ]
           OUT=$(mktemp -d)

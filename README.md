@@ -66,6 +66,17 @@ webmaker98 --export mysite.wm98 out-folder    # export a saved site
 webmaker98 --version
 ```
 
+### Tests
+
+```
+ctest --test-dir build/cmake --output-on-failure
+```
+
+The tests open, save and export projects from `tests/data/projects` and check the results against
+what WebMaker 98 1.2 did with them (`tests/expected`), so old sites keep working. GitHub runs them on
+every push and pull request. If a change is meant to alter the output, remake the expected files
+from the 1.x code with `tests/tools/make_expected.py` (its comments explain how).
+
 ## What's in the box
 
 - **Elements:** Heading (with rainbow, glow, 3D, outline and shadow effects), WordArt, Text, List,
